@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mis Deudas">
+<title>Mis Deudas</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0e0d; --surface:#1a1916; --card:#211f1c; --card2:#261f1f; --border:#2e2b27;
+  --gold:#c9a84c; --gold-dim:#8a6f32; --gold-faint:rgba(201,168,76,.07);
+  --red:#d45c4a; --red-faint:rgba(212,92,74,.08);
+  --green:#5aab7a; --green-faint:rgba(90,171,122,.07);
+  --purple:#a07cc5; --purple-faint:rgba(160,124,197,.07);
+  --blue:#7eb8e0; --blue-faint:rgba(126,184,224,.07);
+  --pink:#e07eb8; --pink-faint:rgba(224,126,184,.07);
+  --text:#f0ead8; --text-muted:#7a7165; --text-dim:#3a3733;
+  --c1:#7eb8e0; --c2:#e07eb8;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{font-size:16px;}
+body{
+  background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;
+  min-height:100vh;min-height:100dvh;
+  padding: calc(var(--safe-top) + 20px) 16px calc(var(--safe-bottom) + 90px);
+  overscroll-behavior:none;
+}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 40% at 50% -5%,rgba(201,168,76,.07),transparent);pointer-events:none;z-index:0;}
+.wrap{max-width:660px;margin:0 auto;position:relative;z-index:1;}
+
+/* ── NAV ── */
+.nav{
+  display:flex;justify-content:center;gap:4px;
+  position:fixed;bottom:0;left:0;right:0;
+  background:rgba(15,14,13,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);
+  padding:10px 16px calc(var(--safe-bottom) + 10px);
+  z-index:100;
+}
+.nav-btn{
+  flex:1;max-width:90px;background:none;border:none;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:.65rem;
+  cursor:pointer;padding:6px 4px;border-radius:10px;transition:color .2s;
+  letter-spacing:.04em;text-transform:uppercase;
+}
+.nav-btn .ni{font-size:1.25rem;line-height:1;}
+.nav-btn.active{color:var(--gold);}
+
+/* ── PAGES ── */
+.page{display:none;animation:fadeUp .25s ease;}
+.page.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── TYPOGRAPHY / HELPERS ── */
+.page-title{font-family:'Playfair Display',serif;font-size:1.6rem;color:var(--gold);letter-spacing:-.02em;margin-bottom:4px;}
+.page-sub{color:var(--text-muted);font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;margin-bottom:22px;}
+.sec-label{font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px;}
+.divider{border:none;border-top:1px solid var(--border);margin:20px 0;}
+.hidden{display:none!important;}
+.chip{display:inline-block;font-size:.62rem;padding:2px 7px;border-radius:20px;font-weight:500;letter-spacing:.03em;}
+.chip.corte{background:rgba(126,184,224,.12);color:var(--c1);}
+.chip.meses{background:rgba(90,171,122,.12);color:var(--green);}
+.chip.recur{background:rgba(160,124,197,.12);color:var(--purple);}
+.chip.alert{background:rgba(212,92,74,.15);color:var(--red);}
+.chip.ok{background:rgba(90,171,122,.12);color:var(--green);}
+
+/* ── CARDS / BOXES ── */
+.box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:18px;position:relative;overflow:hidden;}
+.box-accent::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+
+/* ── SUMMARY TOTAL ── */
+.sum-big{font-family:'Playfair Display',serif;font-size:2.2rem;color:var(--gold);font-weight:700;line-height:1;}
+.sum-big .cur{font-size:1rem;color:var(--gold-dim);margin-right:2px;vertical-align:middle;}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px;padding-top:18px;border-top:1px solid var(--border);}
+.sum-item{display:flex;flex-direction:column;gap:3px;}
+.sum-item .lbl{font-size:.65rem;color:var(--text-muted);letter-spacing:.07em;text-transform:uppercase;}
+.sum-item .val{font-size:.95rem;font-weight:500;}
+
+/* ── CARD TABS ── */
+.card-tabs{display:flex;gap:8px;margin-bottom:18px;}
+.ctab{
+  flex:1;padding:10px 8px;border-radius:12px;border:1px solid var(--border);
+  background:var(--card);cursor:pointer;font-family:'DM Sans',sans-serif;
+  font-size:.7rem;font-weight:500;color:var(--text-muted);
+  transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:2px;
+}
+.ctab .ct-name{font-size:.68rem;}
+.ctab .ct-amt{font-family:'Playfair Display',serif;font-size:.95rem;color:var(--text);}
+.ctab .ct-days{font-size:.6rem;margin-top:1px;}
+.ctab.active-all{border-color:var(--gold-dim);color:var(--gold);background:var(--gold-faint);}
+.ctab.active-all .ct-amt{color:var(--gold);}
+.ctab.active-c1{border-color:var(--c1);color:var(--c1);background:var(--blue-faint);}
+.ctab.active-c1 .ct-amt{color:var(--c1);}
+.ctab.active-c2{border-color:var(--c2);color:var(--c2);background:var(--pink-faint);}
+.ctab.active-c2 .ct-amt{color:var(--c2);}
+
+/* ── CORTE BADGE ── */
+.corte-row{display:flex;gap:8px;margin-bottom:18px;}
+.corte-badge{
+  flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:12px 14px;display:flex;flex-direction:column;gap:3px;
+}
+.corte-badge .cb-label{font-size:.62rem;color:var(--text-muted);letter-spacing:.07em;text-transform:uppercase;}
+.corte-badge .cb-date{font-size:.88rem;font-weight:500;}
+.corte-badge .cb-days{font-size:.72rem;}
+.cb-days.urgent{color:var(--red);}
+.cb-days.soon{color:var(--gold);}
+.cb-days.fine{color:var(--green);}
+
+/* ── FILTER ROW ── */
+.filter-row{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.fbtn{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:.72rem;font-family:'DM Sans',sans-serif;color:var(--text-muted);cursor:pointer;transition:all .2s;}
+.fbtn:hover{border-color:var(--gold-dim);color:var(--text);}
+.fbtn.on{background:var(--gold-faint);border-color:var(--gold-dim);color:var(--gold);}
+
+/* ── DEBT LIST ── */
+.list{display:flex;flex-direction:column;gap:8px;}
+.group-hdr{display:flex;align-items:center;gap:7px;padding:3px 0 7px;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);border-bottom:1px solid var(--border);margin-top:4px;}
+.gdot{width:6px;height:6px;border-radius:50%;}
+.dcard{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px 15px;display:flex;align-items:center;gap:11px;animation:slideIn .22s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.d-bar{width:3px;border-radius:4px;align-self:stretch;min-height:34px;flex-shrink:0;}
+.d-info{flex:1;min-width:0;}
+.d-name{font-size:.86rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.d-meta{font-size:.7rem;color:var(--text-muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
+.d-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;}
+.d-amt{font-family:'Playfair Display',serif;font-size:1.02rem;font-weight:600;}
+.d-sub{font-size:.67rem;color:var(--text-muted);}
+.d-months-left{font-size:.65rem;color:var(--green);font-weight:500;}
+.delbtn{background:none;border:none;color:var(--text-dim);cursor:pointer;padding:5px;border-radius:7px;font-size:.9rem;transition:all .2s;flex-shrink:0;line-height:1;}
+.delbtn:hover{color:var(--red);background:var(--red-faint);}
+
+/* ── PROGRESS BAR ── */
+.prog-wrap{background:var(--surface);border-radius:99px;height:5px;overflow:hidden;margin-top:6px;}
+.prog-fill{height:100%;border-radius:99px;transition:width .4s ease;}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:32px 20px;color:var(--text-dim);font-size:.82rem;}
+.empty .ei{font-size:2rem;display:block;margin-bottom:8px;opacity:.3;}
+
+/* ── FORM ── */
+.type-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:16px;}
+.tbtn{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 6px;cursor:pointer;text-align:center;transition:all .2s;color:var(--text-muted);font-size:.75rem;font-family:'DM Sans',sans-serif;font-weight:500;}
+.tbtn .ico{font-size:1.05rem;display:block;margin-bottom:3px;}
+.tbtn.sel-corte{border-color:var(--c1);color:var(--c1);background:var(--blue-faint);}
+.tbtn.sel-meses{border-color:var(--green);color:var(--green);background:var(--green-faint);}
+.tbtn.sel-recur{border-color:var(--purple);color:var(--purple);background:var(--purple-faint);}
+.fields{display:flex;flex-direction:column;gap:12px;}
+.frow{display:grid;gap:10px;}
+.frow.two{grid-template-columns:1fr 1fr;}
+.frow.three{grid-template-columns:1fr 1fr 1fr;}
+.f{display:flex;flex-direction:column;gap:5px;}
+.f label{font-size:.65rem;color:var(--text-muted);letter-spacing:.07em;text-transform:uppercase;}
+.f input,.f select,.f textarea{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:11px 13px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.87rem;
+  outline:none;transition:border-color .2s;width:100%;-webkit-appearance:none;
+  -webkit-text-fill-color:var(--text);
+}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--gold-dim);}
+.f input::placeholder{color:var(--text-dim);}
+.f select option{background:var(--card);}
+.f textarea{resize:none;height:60px;font-size:.82rem;}
+.add-btn{width:100%;background:linear-gradient(135deg,var(--gold-dim),var(--gold));border:none;border-radius:10px;padding:13px;color:var(--bg);font-family:'DM Sans',sans-serif;font-size:.87rem;font-weight:600;cursor:pointer;transition:opacity .2s;letter-spacing:.04em;}
+.add-btn:hover{opacity:.88;}.add-btn:active{opacity:.72;}
+
+/* ── MANAGE CARDS TOGGLE ── */
+.mgbtn{background:none;border:1px solid var(--border);border-radius:10px;padding:8px 14px;color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:.75rem;cursor:pointer;margin-bottom:16px;transition:all .2s;width:100%;}
+.mgbtn:hover{border-color:var(--gold-dim);color:var(--text);}
+.mgbox{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px;}
+.card-edit-row{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+.card-edit-row:last-of-type{margin-bottom:0;}
+.card-edit-row input{flex:1;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.83rem;outline:none;}
+.card-edit-row input:focus{border-color:var(--gold-dim);}
+.cdot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.save-btn-sm{background:var(--gold-dim);border:none;border-radius:8px;padding:9px 13px;color:var(--bg);font-family:'DM Sans',sans-serif;font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap;}
+
+/* ── CERRAR CORTE ── */
+.close-corte-btn{
+  width:100%;background:none;border:1px solid var(--border);border-radius:10px;
+  padding:12px;color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:.82rem;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-bottom:18px;
+}
+.close-corte-btn:hover{border-color:var(--gold-dim);color:var(--text);}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:200;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:24px 20px calc(var(--safe-bottom) + 24px);width:100%;max-width:660px;animation:slideUp .25s ease;}
+@keyframes slideUp{from{transform:translateY(40px)}to{transform:translateY(0)}}
+.modal h3{font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--gold);margin-bottom:6px;}
+.modal p{font-size:.82rem;color:var(--text-muted);margin-bottom:20px;line-height:1.5;}
+.modal-btns{display:flex;gap:10px;}
+.modal-cancel{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:.85rem;cursor:pointer;}
+.modal-confirm{flex:1;background:linear-gradient(135deg,var(--gold-dim),var(--gold));border:none;border-radius:10px;padding:12px;color:var(--bg);font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;}
+
+/* ── PROYECCIÓN ── */
+.proj-chart{position:relative;width:100%;height:180px;margin-top:8px;}
+.proj-svg{width:100%;height:100%;}
+.proj-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;}
+.proj-leg-item{display:flex;align-items:center;gap:5px;font-size:.7rem;color:var(--text-muted);}
+.proj-leg-dot{width:8px;height:8px;border-radius:50%;}
+.proj-list{display:flex;flex-direction:column;gap:7px;margin-top:14px;}
+.proj-row{display:flex;align-items:center;gap:10px;}
+.proj-label{font-size:.8rem;flex:1;}
+.proj-bar-wrap{flex:2;background:var(--surface);border-radius:99px;height:6px;overflow:hidden;}
+.proj-bar-fill{height:100%;border-radius:99px;background:var(--green);}
+.proj-val{font-size:.78rem;color:var(--text-muted);width:64px;text-align:right;flex-shrink:0;}
+
+/* ── HISTORIAL ── */
+.hist-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:16px;margin-bottom:10px;}
+.hist-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.hist-month{font-family:'Playfair Display',serif;font-size:1rem;color:var(--text);}
+.hist-total{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--gold);}
+.hist-breakdown{display:flex;gap:10px;flex-wrap:wrap;}
+.hist-chip{font-size:.68rem;padding:3px 8px;border-radius:20px;background:var(--surface);}
+.hist-items{margin-top:10px;border-top:1px solid var(--border);padding-top:10px;display:none;}
+.hist-items.open{display:block;}
+.hist-item-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:.78rem;color:var(--text-muted);}
+.hist-item-row .hin{color:var(--text);}
+.hist-toggle{background:none;border:none;color:var(--text-dim);font-size:.7rem;cursor:pointer;font-family:'DM Sans',sans-serif;padding:2px 6px;border-radius:6px;}
+.hist-toggle:hover{color:var(--text-muted);}
+.hist-empty{text-align:center;padding:30px;color:var(--text-dim);font-size:.82rem;}
+
+/* ── MESES PROGRESS ── */
+.meses-prog-wrap{margin-top:4px;}
+.meses-prog-label{display:flex;justify-content:space-between;font-size:.65rem;color:var(--text-muted);margin-bottom:3px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ═══════════════ PAGE: INICIO ═══════════════ -->
+<div class="page active" id="page-inicio">
+  <div style="padding-top:8px;margin-bottom:20px;">
+    <div class="page-title">Mis Deudas</div>
+    <div class="page-sub">Resumen del periodo actual</div>
+  </div>
+
+  <div class="card-tabs" id="cardTabs"></div>
+  <div class="corte-row" id="corteRow"></div>
+
+  <div class="box box-accent">
+    <div class="sec-label">Total adeudado</div>
+    <div class="sum-big"><span class="cur">$</span><span id="totalAmt">0.00</span></div>
+    <div class="sum-grid">
+      <div class="sum-item"><span class="lbl">Al corte</span><span class="val" style="color:var(--c1)" id="sumCorte">$0.00</span></div>
+      <div class="sum-item"><span class="lbl">A meses</span><span class="val" style="color:var(--green)" id="sumMeses">$0.00</span></div>
+      <div class="sum-item"><span class="lbl">Recurrentes</span><span class="val" style="color:var(--purple)" id="sumRecur">$0.00</span></div>
+      <div class="sum-item"><span class="lbl">Pago este mes</span><span class="val" style="color:var(--gold)" id="sumMes">$0.00</span></div>
+    </div>
+  </div>
+
+  <button class="close-corte-btn" onclick="showCierreModal()">📋 Cerrar corte y pasar al siguiente mes</button>
+
+  <div class="filter-row" id="filterRow"></div>
+  <div class="list" id="lista"></div>
+</div>
+
+<!-- ═══════════════ PAGE: AGREGAR ═══════════════ -->
+<div class="page" id="page-agregar">
+  <div style="padding-top:8px;margin-bottom:20px;">
+    <div class="page-title">Agregar cargo</div>
+    <div class="page-sub">Nuevo movimiento</div>
+  </div>
+
+  <div class="box">
+    <div class="type-row">
+      <button class="tbtn sel-corte" id="btnCorte" onclick="selType('corte')"><span class="ico">💳</span>Al corte</button>
+      <button class="tbtn" id="btnMeses" onclick="selType('meses')"><span class="ico">📅</span>A meses</button>
+      <button class="tbtn" id="btnRecur" onclick="selType('recur')"><span class="ico">🔁</span>Recurrente</button>
+    </div>
+    <div class="fields">
+      <div class="frow two">
+        <div class="f"><label>Descripción</label><input type="text" id="iNombre" placeholder="Ej. Netflix, ropa…"></div>
+        <div class="f"><label>Tarjeta</label><select id="iTarjeta"></select></div>
+      </div>
+      <div class="frow two">
+        <div class="f"><label>Monto ($)</label><input type="number" id="iMonto" placeholder="0.00" step="0.01" min="0" inputmode="decimal"></div>
+        <div class="f hidden meses-only" id="fMesesNum">
+          <label>Núm. de meses</label>
+          <select id="iMeses">
+            <option value="3">3 meses</option><option value="6">6 meses</option>
+            <option value="9">9 meses</option><option value="12" selected>12 meses</option>
+            <option value="18">18 meses</option><option value="24">24 meses</option>
+            <option value="36">36 meses</option>
+          </select>
+        </div>
+        <div class="f hidden meses-only" id="fMesesPag"><label>Meses ya pagados</label><input type="number" id="iMesesPag" placeholder="0" min="0" value="0" inputmode="numeric"></div>
+        <div class="f hidden recur-only" id="fCiclo">
+          <label>Ciclo</label>
+          <select id="iCiclo">
+            <option value="mensual">Mensual</option><option value="bimestral">Bimestral</option>
+            <option value="trimestral">Trimestral</option><option value="semestral">Semestral</option>
+            <option value="anual">Anual</option>
+          </select>
+        </div>
+      </div>
+      <div class="f">
+        <label>Nota (opcional)</label>
+        <textarea id="iNota" placeholder="Ej. split con Luis, reembolso pendiente…"></textarea>
+      </div>
+      <button class="add-btn" onclick="agregar()">+ Agregar cargo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ PAGE: TARJETAS ═══════════════ -->
+<div class="page" id="page-tarjetas">
+  <div style="padding-top:8px;margin-bottom:20px;">
+    <div class="page-title">Mis Tarjetas</div>
+    <div class="page-sub">Configuración y fechas de corte</div>
+  </div>
+  <div id="tarjetasConfig"></div>
+</div>
+
+<!-- ═══════════════ PAGE: ANÁLISIS ═══════════════ -->
+<div class="page" id="page-analisis">
+  <div style="padding-top:8px;margin-bottom:20px;">
+    <div class="page-title">Análisis</div>
+    <div class="page-sub">Proyección e historial</div>
+  </div>
+
+  <div class="box box-accent" id="projBox">
+    <div class="sec-label">📈 Proyección — deuda a meses</div>
+    <div id="projContent"></div>
+  </div>
+
+  <div class="box" id="histBox">
+    <div class="sec-label">🗓 Historial de cortes</div>
+    <div id="histContent"></div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<!-- ── NAV ── -->
+<nav class="nav">
+  <button class="nav-btn active" id="nav-inicio" onclick="goPage('inicio')"><span class="ni">🏠</span>Inicio</button>
+  <button class="nav-btn" id="nav-agregar" onclick="goPage('agregar')"><span class="ni">＋</span>Agregar</button>
+  <button class="nav-btn" id="nav-tarjetas" onclick="goPage('tarjetas')"><span class="ni">💳</span>Tarjetas</button>
+  <button class="nav-btn" id="nav-analisis" onclick="goPage('analisis')"><span class="ni">📊</span>Análisis</button>
+</nav>
+
+<!-- ── MODAL CIERRE DE CORTE ── -->
+<div class="modal-overlay hidden" id="cierreModal">
+  <div class="modal">
+    <h3>Cerrar corte</h3>
+    <p>Los cargos <strong>al corte</strong> se guardarán en el historial y se eliminarán del periodo actual. Los cargos <strong>a meses</strong> avanzarán un mes. Los <strong>recurrentes</strong> permanecen.</p>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="hideCierreModal()">Cancelar</button>
+      <button class="modal-confirm" onclick="cerrarCorte()">Confirmar cierre</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// ESTADO
+// ═══════════════════════════════════════════════
+const DEFAULT_DATA = {
+  cards:[
+    {id:'c1',name:'Tarjeta 1',color:'var(--c1)',hexColor:'#7eb8e0',corteDay:1},
+    {id:'c2',name:'Tarjeta 2',color:'var(--c2)',hexColor:'#e07eb8',corteDay:15}
+  ],
+  debts:[],
+  history:[]
+};
+
+let D = JSON.parse(localStorage.getItem('dv3')||'null') || JSON.parse(JSON.stringify(DEFAULT_DATA));
+// migrate old data
+if(!D.history) D.history=[];
+D.cards.forEach(c=>{ if(!c.corteDay) c.corteDay=1; if(!c.hexColor) c.hexColor='#7eb8e0'; });
+
+let curType='corte', filterCard='all', filterType='all';
+let currentPage='inicio';
+
+function save(){ localStorage.setItem('dv3',JSON.stringify(D)); }
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function goPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+  currentPage=p;
+  if(p==='inicio') renderInicio();
+  if(p==='tarjetas') renderTarjetasConfig();
+  if(p==='analisis') renderAnalisis();
+}
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+function fmt(n){ return (+n).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function cardById(id){ return D.cards.find(c=>c.id===id)||D.cards[0]; }
+function mensualidadRecur(m,c){ return m/({mensual:1,bimestral:2,trimestral:3,semestral:6,anual:12}[c]||1); }
+function monthName(d){ return ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][d.getMonth()]+' '+d.getFullYear(); }
+function fullMonthName(d){ return ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][d.getMonth()]+' '+d.getFullYear(); }
+
+function daysUntilCorte(corteDay){
+  const now=new Date();
+  let next=new Date(now.getFullYear(),now.getMonth(),corteDay);
+  if(next<=now) next=new Date(now.getFullYear(),now.getMonth()+1,corteDay);
+  return Math.ceil((next-now)/(1000*60*60*24));
+}
+
+function getDebtTotal(d){
+  if(d.tipo==='corte') return d.monto;
+  if(d.tipo==='meses') return d.mensualidad*(d.meses-d.mesesPag);
+  return d.monto;
+}
+function getMensualidad(d){
+  if(d.tipo==='corte') return d.monto;
+  if(d.tipo==='meses') return d.mensualidad;
+  return d.mensualidad;
+}
+
+// ═══════════════════════════════════════════════
+// TIPO DE CARGO
+// ═══════════════════════════════════════════════
+function selType(t){
+  curType=t;
+  ['corte','meses','recur'].forEach(x=>{
+    document.getElementById('btn'+x[0].toUpperCase()+x.slice(1)).className='tbtn'+(t===x?' sel-'+x:'');
+  });
+  document.querySelectorAll('.meses-only').forEach(el=>el.classList.toggle('hidden',t!=='meses'));
+  document.querySelectorAll('.recur-only').forEach(el=>el.classList.toggle('hidden',t!=='recur'));
+}
+
+// ═══════════════════════════════════════════════
+// AGREGAR
+// ═══════════════════════════════════════════════
+function buildCardSelect(){
+  document.getElementById('iTarjeta').innerHTML=D.cards.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+}
+function agregar(){
+  const nombre=document.getElementById('iNombre').value.trim();
+  const monto=parseFloat(document.getElementById('iMonto').value);
+  const tarjeta=document.getElementById('iTarjeta').value;
+  const nota=document.getElementById('iNota').value.trim();
+  if(!nombre||isNaN(monto)||monto<=0){document.getElementById('iNombre').focus();return;}
+  const d={id:Date.now(),tipo:curType,nombre,monto,tarjeta,nota};
+  if(curType==='meses'){
+    d.meses=parseInt(document.getElementById('iMeses').value);
+    d.mesesPag=Math.min(parseInt(document.getElementById('iMesesPag').value)||0,d.meses-1);
+    d.mensualidad=monto/d.meses;
+  }
+  if(curType==='recur'){
+    d.ciclo=document.getElementById('iCiclo').value;
+    d.mensualidad=mensualidadRecur(monto,d.ciclo);
+  }
+  D.debts.push(d); save();
+  document.getElementById('iNombre').value='';
+  document.getElementById('iMonto').value='';
+  document.getElementById('iMesesPag').value='0';
+  document.getElementById('iNota').value='';
+  renderInicio();
+  goPage('inicio');
+}
+
+// ═══════════════════════════════════════════════
+// ELIMINAR
+// ═══════════════════════════════════════════════
+function eliminar(id){ D.debts=D.debts.filter(d=>d.id!==id); save(); renderInicio(); }
+
+// ═══════════════════════════════════════════════
+// CERRAR CORTE
+// ═══════════════════════════════════════════════
+function showCierreModal(){ document.getElementById('cierreModal').classList.remove('hidden'); }
+function hideCierreModal(){ document.getElementById('cierreModal').classList.add('hidden'); }
+
+function cerrarCorte(){
+  hideCierreModal();
+  const now=new Date();
+  const label=fullMonthName(now);
+
+  // Armar snapshot de historial
+  const snapshot={
+    id:Date.now(),
+    label,
+    fecha:now.toISOString(),
+    items: D.debts
+      .filter(d=>d.tipo==='corte')
+      .map(d=>({nombre:d.nombre,monto:d.monto,tarjeta:d.tarjeta,nota:d.nota||''})),
+    totalCorte: D.debts.filter(d=>d.tipo==='corte').reduce((s,d)=>s+d.monto,0),
+    totalMeses: D.debts.filter(d=>d.tipo==='meses').reduce((s,d)=>s+d.mensualidad*(d.meses-d.mesesPag),0),
+    totalRecur: D.debts.filter(d=>d.tipo==='recur').reduce((s,d)=>s+d.monto,0),
+    pagoMes: D.debts.reduce((s,d)=>s+getMensualidad(d),0)
+  };
+  D.history.unshift(snapshot);
+  if(D.history.length>12) D.history=D.history.slice(0,12);
+
+  // Eliminar cargos al corte
+  D.debts=D.debts.filter(d=>d.tipo!=='corte');
+
+  // Avanzar un mes en deudas a meses
+  D.debts.forEach(d=>{
+    if(d.tipo==='meses'){
+      d.mesesPag=Math.min(d.mesesPag+1,d.meses);
+    }
+  });
+
+  // Eliminar deudas a meses completadas
+  D.debts=D.debts.filter(d=>!(d.tipo==='meses'&&d.mesesPag>=d.meses));
+
+  save();
+  renderInicio();
+}
+
+// ═══════════════════════════════════════════════
+// RENDER INICIO
+// ═══════════════════════════════════════════════
+function getFiltered(){
+  let f=D.debts;
+  if(filterCard!=='all') f=f.filter(d=>d.tarjeta===filterCard);
+  if(filterType!=='all') f=f.filter(d=>d.tipo===filterType);
+  return f;
+}
+
+function renderInicio(){
+  renderTabs();
+  renderCorteRow();
+  renderResumen();
+  renderFilters();
+  renderLista();
+}
+
+function renderTabs(){
+  const tabs=document.getElementById('cardTabs');
+  function tot(list){ return list.reduce((s,d)=>s+getDebtTotal(d),0); }
+  const all=tot(D.debts);
+  tabs.innerHTML=`<button class="ctab ${filterCard==='all'?'active-all':''}" onclick="setFilter('card','all')">
+    <span class="ct-name">Todas</span><span class="ct-amt">$${fmt(all)}</span></button>`
+  +D.cards.map(c=>{
+    const t=tot(D.debts.filter(d=>d.tarjeta===c.id));
+    const days=daysUntilCorte(c.corteDay);
+    const dc=days<=3?'urgent':days<=7?'soon':'fine';
+    return `<button class="ctab ${filterCard===c.id?'active-'+c.id:''}" onclick="setFilter('card','${c.id}')">
+      <span class="ct-name">${c.name}</span>
+      <span class="ct-amt" style="color:${filterCard===c.id?c.color:''}"">$${fmt(t)}</span>
+      <span class="ct-days ${dc}">${days}d al corte</span>
+    </button>`;
+  }).join('');
+}
+
+function renderCorteRow(){
+  const row=document.getElementById('corteRow');
+  if(filterCard==='all'){
+    row.innerHTML=D.cards.map(c=>{
+      const days=daysUntilCorte(c.corteDay);
+      const dc=days<=3?'urgent':days<=7?'soon':'fine';
+      const now=new Date();
+      let next=new Date(now.getFullYear(),now.getMonth(),c.corteDay);
+      if(next<=now) next=new Date(now.getFullYear(),now.getMonth()+1,c.corteDay);
+      const dateStr=next.toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+      return `<div class="corte-badge">
+        <span class="cb-label">${c.name}</span>
+        <span class="cb-date">Corte: ${dateStr}</span>
+        <span class="cb-days ${dc}">${days} día${days!==1?'s':''} restante${days!==1?'s':''}</span>
+      </div>`;
+    }).join('');
+  } else {
+    const c=cardById(filterCard);
+    const days=daysUntilCorte(c.corteDay);
+    const dc=days<=3?'urgent':days<=7?'soon':'fine';
+    const now=new Date();
+    let next=new Date(now.getFullYear(),now.getMonth(),c.corteDay);
+    if(next<=now) next=new Date(now.getFullYear(),now.getMonth()+1,c.corteDay);
+    const dateStr=next.toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+    row.innerHTML=`<div class="corte-badge" style="border-color:${c.hexColor}40">
+      <span class="cb-label">${c.name}</span>
+      <span class="cb-date">Próximo corte: ${dateStr}</span>
+      <span class="cb-days ${dc}">${days} día${days!==1?'s':''} restante${days!==1?'s':''}</span>
+    </div>`;
+  }
+}
+
+function renderResumen(){
+  const list=filterCard==='all'&&filterType==='all'?D.debts:getFiltered();
+  let corte=0,meses=0,recur=0,mes=0;
+  list.forEach(d=>{
+    if(d.tipo==='corte'){corte+=d.monto;mes+=d.monto;}
+    else if(d.tipo==='meses'){meses+=d.mensualidad*(d.meses-d.mesesPag);mes+=d.mensualidad;}
+    else{recur+=d.monto;mes+=d.mensualidad;}
+  });
+  document.getElementById('totalAmt').textContent=fmt(corte+meses+recur);
+  document.getElementById('sumCorte').textContent='$'+fmt(corte);
+  document.getElementById('sumMeses').textContent='$'+fmt(meses);
+  document.getElementById('sumRecur').textContent='$'+fmt(recur);
+  document.getElementById('sumMes').textContent='$'+fmt(mes);
+}
+
+function renderFilters(){
+  const fs=[{k:'all',l:'Todos'},{k:'corte',l:'Al corte'},{k:'meses',l:'A meses'},{k:'recur',l:'Recurrentes'}];
+  document.getElementById('filterRow').innerHTML=fs.map(f=>
+    `<button class="fbtn ${filterType===f.k?'on':''}" onclick="setFilter('type','${f.k}')">${f.l}</button>`
+  ).join('');
+}
+
+function setFilter(dim,val){
+  if(dim==='card') filterCard=val; else filterType=val;
+  renderInicio();
+}
+
+function renderLista(){
+  const filtered=getFiltered();
+  const container=document.getElementById('lista');
+  if(!filtered.length){
+    container.innerHTML=`<div class="empty"><span class="ei">🗂</span>Sin cargos para mostrar.</div>`;
+    return;
+  }
+  let html='';
+  const groupByCard=filterCard==='all';
+  if(groupByCard){
+    D.cards.forEach(c=>{
+      const grp=filtered.filter(d=>d.tarjeta===c.id);
+      if(!grp.length) return;
+      html+=`<div class="group-hdr"><div class="gdot" style="background:${c.color}"></div>${c.name}</div>`;
+      html+=grp.map(d=>debtHTML(d,c)).join('');
+    });
+  } else {
+    const c=cardById(filterCard);
+    html=filtered.map(d=>debtHTML(d,c)).join('');
+  }
+  container.innerHTML=html;
+}
+
+function debtHTML(d,card){
+  if(!card) card=cardById(d.tarjeta);
+  let badge='',meta='',amtMain='',amtSub='',extra='';
+  if(d.tipo==='corte'){
+    badge=`<span class="chip corte">Al corte</span>`;
+    amtMain='$'+fmt(d.monto);
+  } else if(d.tipo==='meses'){
+    const r=d.meses-d.mesesPag;
+    badge=`<span class="chip meses">A meses</span>`;
+    meta=`${d.mesesPag}/${d.meses} pagados`;
+    amtMain='$'+fmt(d.mensualidad*r);
+    amtSub=`$${fmt(d.mensualidad)}/mes`;
+    // progress bar de meses
+    const pct=Math.round((d.mesesPag/d.meses)*100);
+    const rColor=r<=3?'var(--green)':r<=6?'var(--gold)':'var(--c1)';
+    extra=`<div class="meses-prog-wrap">
+      <div class="meses-prog-label"><span>${r} mes${r!==1?'es':''} restante${r!==1?'s':''}</span><span>${pct}% pagado</span></div>
+      <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%;background:${rColor}"></div></div>
+    </div>`;
+  } else {
+    badge=`<span class="chip recur">🔁 ${d.ciclo}</span>`;
+    amtMain='$'+fmt(d.monto);
+    amtSub=`$${fmt(d.mensualidad)}/mes`;
+  }
+  const notaHTML=d.nota?`<span style="font-style:italic;color:var(--text-dim)">${d.nota}</span>`:'';
+  return `<div class="dcard">
+    <div class="d-bar" style="background:${card.color}"></div>
+    <div class="d-info">
+      <div class="d-name">${d.nombre}</div>
+      <div class="d-meta">${badge}${meta?`<span>${meta}</span>`:''}</div>
+      ${notaHTML}
+      ${extra}
+    </div>
+    <div class="d-right">
+      <div class="d-amt" style="color:${card.color}">${amtMain}</div>
+      ${amtSub?`<div class="d-sub">${amtSub}</div>`:''}
+    </div>
+    <button class="delbtn" onclick="eliminar(${d.id})">✕</button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// RENDER TARJETAS CONFIG
+// ═══════════════════════════════════════════════
+function renderTarjetasConfig(){
+  const container=document.getElementById('tarjetasConfig');
+  container.innerHTML=D.cards.map((c,i)=>`
+    <div class="box" style="border-color:${c.hexColor}30">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+        <div style="width:14px;height:14px;border-radius:50%;background:${c.color};flex-shrink:0;"></div>
+        <div style="font-family:'Playfair Display',serif;font-size:1rem;color:var(--text)">${c.name}</div>
+      </div>
+      <div class="fields">
+        <div class="f"><label>Nombre de la tarjeta</label>
+          <input type="text" id="cname${i}" value="${c.name}" maxlength="20" placeholder="Nombre">
+        </div>
+        <div class="f"><label>Día de corte (1–31)</label>
+          <input type="number" id="ccorte${i}" value="${c.corteDay}" min="1" max="31" inputmode="numeric">
+        </div>
+        <button class="add-btn" style="background:linear-gradient(135deg,${c.hexColor}88,${c.hexColor})" onclick="saveCard(${i})">Guardar cambios</button>
+      </div>
+      <hr class="divider">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:.75rem;color:var(--text-muted)">Próximo corte</span>
+        <span style="font-size:.85rem;font-weight:500" id="nextCorte${i}"></span>
+      </div>
+    </div>
+  `).join('');
+  // Fill next corte dates
+  D.cards.forEach((c,i)=>{
+    const days=daysUntilCorte(c.corteDay);
+    const now=new Date();
+    let next=new Date(now.getFullYear(),now.getMonth(),c.corteDay);
+    if(next<=now) next=new Date(now.getFullYear(),now.getMonth()+1,c.corteDay);
+    const dateStr=next.toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'long'});
+    const dc=days<=3?'var(--red)':days<=7?'var(--gold)':'var(--green)';
+    document.getElementById('nextCorte'+i).innerHTML=`<span style="color:${dc}">${dateStr} (${days}d)</span>`;
+  });
+}
+
+function saveCard(i){
+  const name=document.getElementById('cname'+i).value.trim();
+  const day=parseInt(document.getElementById('ccorte'+i).value);
+  if(!name||isNaN(day)||day<1||day>31) return;
+  D.cards[i].name=name;
+  D.cards[i].corteDay=day;
+  save();
+  buildCardSelect();
+  renderTarjetasConfig();
+  renderInicio();
+}
+
+// ═══════════════════════════════════════════════
+// RENDER ANÁLISIS
+// ═══════════════════════════════════════════════
+function renderAnalisis(){
+  renderProyeccion();
+  renderHistorial();
+}
+
+function renderProyeccion(){
+  const mesesDebts=D.debts.filter(d=>d.tipo==='meses');
+  const box=document.getElementById('projContent');
+  if(!mesesDebts.length){
+    box.innerHTML=`<div class="empty" style="padding:20px 0"><span class="ei">📅</span>Sin deudas a meses activas.</div>`;
+    return;
+  }
+
+  // Calcular saldo total por mes hasta liquidar todo
+  const maxMeses=Math.max(...mesesDebts.map(d=>d.meses-d.mesesPag));
+  const months=[];
+  for(let m=0;m<=maxMeses;m++){
+    const now=new Date();
+    const d=new Date(now.getFullYear(),now.getMonth()+m,1);
+    let total=0;
+    mesesDebts.forEach(debt=>{
+      const rest=Math.max(0,(debt.meses-debt.mesesPag)-m);
+      total+=debt.mensualidad*rest;
+    });
+    months.push({label:monthName(d),total,pago:m===0?0:mesesDebts.reduce((s,debt)=>{
+      const remaining=(debt.meses-debt.mesesPag)-m+1;
+      return remaining>0?s+debt.mensualidad:s;
+    },0)});
+  }
+
+  const maxVal=months[0].total;
+  // SVG line chart
+  const W=300,H=120,pad=30;
+  const pts=months.map((m,i)=>{
+    const x=pad+(i/(months.length-1||1))*(W-pad*2);
+    const y=H-pad-(m.total/maxVal)*(H-pad*1.5);
+    return {x,y,label:m.label,total:m.total};
+  });
+  const pathD=pts.map((p,i)=>(i===0?`M${p.x},${p.y}`:`L${p.x},${p.y}`)).join(' ');
+  const areaD=`${pathD} L${pts[pts.length-1].x},${H-10} L${pts[0].x},${H-10} Z`;
+
+  const svgHTML=`<svg viewBox="0 0 ${W} ${H}" class="proj-svg">
+    <defs>
+      <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--green)" stop-opacity=".25"/>
+        <stop offset="100%" stop-color="var(--green)" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="${areaD}" fill="url(#areaGrad)"/>
+    <path d="${pathD}" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map((p,i)=>i%Math.ceil(pts.length/5)===0?`<text x="${p.x}" y="${H-2}" font-size="7" fill="var(--text-muted)" text-anchor="middle">${p.label}</text>`:'').join('')}
+    ${pts.map((p,i)=>i===0||i===pts.length-1?`<circle cx="${p.x}" cy="${p.y}" r="3" fill="var(--green)"/>`:''  ).join('')}
+  </svg>`;
+
+  // Lista de deudas con countdown
+  const listHTML=mesesDebts.map(d=>{
+    const rest=d.meses-d.mesesPag;
+    const pct=Math.round((d.mesesPag/d.meses)*100);
+    const card=cardById(d.tarjeta);
+    const col=rest<=3?'var(--green)':rest<=6?'var(--gold)':'var(--c1)';
+    return `<div class="proj-row">
+      <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;">
+        <div style="font-size:.82rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.nombre}</div>
+        <div style="font-size:.68rem;color:var(--text-muted)">${d.mesesPag}/${d.meses} meses · <span style="color:${col};font-weight:600">${rest} restante${rest!==1?'s':''}</span></div>
+        <div class="prog-wrap" style="margin-top:3px"><div class="prog-fill" style="width:${pct}%;background:${col}"></div></div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;padding-left:10px;">
+        <div style="font-family:'Playfair Display',serif;font-size:.9rem;color:${card.color}">$${fmt(d.mensualidad*(d.meses-d.mesesPag))}</div>
+        <div style="font-size:.65rem;color:var(--text-muted)">$${fmt(d.mensualidad)}/mes</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  box.innerHTML=`
+    <div style="margin-bottom:8px;">${svgHTML}</div>
+    <div style="font-size:.72rem;color:var(--text-muted);margin-bottom:14px;">Saldo total a meses en los próximos ${maxMeses} meses</div>
+    <div class="sec-label">Detalle por deuda</div>
+    <div style="display:flex;flex-direction:column;gap:12px;">${listHTML}</div>
+  `;
+}
+
+function renderHistorial(){
+  const box=document.getElementById('histContent');
+  if(!D.history.length){
+    box.innerHTML=`<div class="hist-empty">Aún no hay cortes registrados.<br>Cierra tu primer corte desde la pantalla de inicio.</div>`;
+    return;
+  }
+  box.innerHTML=D.history.map((h,hi)=>{
+    const total=(h.totalCorte||0)+(h.totalMeses||0)+(h.totalRecur||0);
+    const itemsHTML=h.items.map(it=>`
+      <div class="hist-item-row">
+        <span class="hin">${it.nombre}${it.nota?` <span style="color:var(--text-dim);font-style:italic">· ${it.nota}</span>`:''}</span>
+        <span>$${fmt(it.monto)}</span>
+      </div>`).join('');
+    return `<div class="hist-card">
+      <div class="hist-header">
+        <span class="hist-month">${h.label}</span>
+        <span class="hist-total">$${fmt(total)}</span>
+      </div>
+      <div class="hist-breakdown">
+        ${h.totalCorte?`<span class="hist-chip" style="color:var(--c1)">Corte $${fmt(h.totalCorte)}</span>`:''}
+        ${h.totalMeses?`<span class="hist-chip" style="color:var(--green)">Meses $${fmt(h.totalMeses)}</span>`:''}
+        ${h.totalRecur?`<span class="hist-chip" style="color:var(--purple)">Recur $${fmt(h.totalRecur)}</span>`:''}
+        <span class="hist-chip" style="color:var(--gold)">Pagado $${fmt(h.pagoMes||0)}</span>
+      </div>
+      ${h.items.length?`
+      <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:.7rem;color:var(--text-muted)">${h.items.length} cargo${h.items.length!==1?'s':''} al corte</span>
+        <button class="hist-toggle" onclick="toggleHistItems(${hi})">ver detalle ▾</button>
+      </div>
+      <div class="hist-items" id="histItems${hi}">${itemsHTML}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function toggleHistItems(i){
+  const el=document.getElementById('histItems'+i);
+  const btn=el.previousElementSibling.querySelector('.hist-toggle');
+  el.classList.toggle('open');
+  btn.textContent=el.classList.contains('open')?'ocultar ▴':'ver detalle ▾';
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+buildCardSelect();
+renderInicio();
+</script>
+</body>
+</html>
